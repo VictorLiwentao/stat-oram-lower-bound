@@ -1,0 +1,188 @@
+# Referee reports
+
+Two AI referees (Claude subagents) attacked the note on 2026-11-16. Each got the text of
+the note and was told to assume an error exists and to find it. Neither was given the
+author's reasoning. The reports are reproduced below; local file paths are replaced by the
+paths in this repository.
+
+The referees are AI agents. Their reports are evidence, not a human review.
+
+## Report 1: Sections 1–5, 8 and Appendix A
+
+**Verdict:** no FATAL error found. Lemma A, Lemma B, Theorem 1 (Appendix A), Corollaries
+(a) and (b), and Section 8 hold as far as I can check, subject to two repairable gaps and
+some minor points.
+
+### Findings
+
+1. **GAP (model statement).** Section 1; Lemma B "By perfect security, π(x) does not depend
+   on j"; Claim 1 "these cells are part of V_s"; Claim 2.
+   - All three need the view to include request boundaries, that is, per-request probe
+     lists. Section 1 says only "the probed cells".
+   - Without boundaries, the prefix v and t_s are not functions of the view, and security
+     does not give π_j = π_j′.
+   - Lemma B also needs an online client: the state at τ−1 must be independent of
+     request τ.
+   - Fix: define V as the sequence of per-request probe lists and state that the client is
+     online.
+2. **GAP (repairable).** Section 8, last sentence; Corollary (b) "Path ORAM and Circuit
+   ORAM".
+   - Section 8 relaxes only security. It still needs necessity and hand ≤ c with
+     probability 1.
+   - In these schemes the statistical failure is stash overflow. That breaks the cap c or
+     correctness; it does not perturb the view.
+   - Fix: specify a fallback, such as a linear scan on overflow (t_max = O(N), δ = overflow
+     probability), or add a failure-event term.
+   - T must be ≫ max W ≈ N, so δ must be the distance for sequences of that length.
+   - For Path ORAM, c must include the path buffer, Θ(log N) plus the stash.
+3. **MINOR. Hypothesis 1.** "A record carries at most one role" must mean one role over all
+   levels, as Claim 3(2) uses it. Read per level, the theorem is false: one record could
+   serve two levels.
+4. **MINOR. Lemma A, last line.**
+   - f(Σb, Σγ) ≤ f(1, c+1) needs monotonicity. f increases in γ always, but in b only for
+     b ≤ γ/2. This is fine for c ≥ 1.
+   - For c = 0 the two stated constraints allow f(½, 1) = 1 > κ(0) = 0 (grid check by
+     script). The lemma is still true there.
+   - The block version has the same issue when M < b.
+   - Fix: use "at most 1 (or b) end at x, at most c (or M) end in the hand" with
+     g(u,v) = (u+v)·h(u/(u+v)), which increases in both arguments.
+   - Theorem 1 divides by κ(c), so state c ≥ 1.
+5. **MINOR. Corollary (b).**
+   - The stated order is not k_i = i mod N. That order fails distinctness at every level
+     r ≥ 1 (script).
+   - The order exists: base-χ digit reversal, for N = χ^D and g_r(k) = ⌊k/χ^r⌋ (script,
+     χ = 2, 3, 4). Say so.
+   - The displayed bound needs log c = o(log N) as well as log t̄ = o(log N).
+   - The (1−o(1)) converges slowly. With t̄ = log²N, the sum is 1% of log²N/(2 log χ) at
+     N = 2^20 and 46% at N = 2^80 (script).
+6. **MINOR. Corollary (a).**
+   - "For every client" and "poly(t̄)" hide c. The bound is
+     log₂(N/(2(t̄+c)(t̄+1)))/κ(c), which is empty for c ≥ N/2.
+   - Necessity holds for reads only; restrict to read requests.
+   - It recovers Goldreich–Ostrovsky only in the no-duplication model.
+7. **MINOR. Section 8.** t̄(v) must be redefined as the candidate average. The error term
+   is δ(W/2 + t_max); the note's δ(W + t_max) is valid.
+
+### Checked and found correct
+
+By script (`checks/referee/lemma_a_check.py`, `lemma_b_check.py`, `corollary_b_check.py`):
+
+- Lemma A: an independent optimiser with state-dependent probes and write-backs reaches
+  κ(c) and never exceeds it.
+- Lemma B: a linear program minimising E|P| under equal probe-set laws, on random small
+  instances, shows no violation. The bound is tight for a uniform permutation.
+- The Section 8 inequality on random data (a weak test; the hand derivation is what I rely
+  on).
+- The digit-reversal order and the level-sum arithmetic.
+
+By hand:
+
+- Lemma A: the identity ΔH = γ[h(b/γ) − h(p_x/γ)], the conditioning on x, and
+  superadditivity.
+- Claims 1–3: the index ranges (the live set is exactly W consecutive requests), all Jensen
+  directions, and the boundary terms.
+- Carrier changes in the hand: the set of roles with carrier in S is invariant, so
+  Σγ ≤ c+1 and Σb ≤ 1 survive.
+- Section 8: the expected TV of the conditionals equals the TV of the joints, because the
+  v-marginals agree.
+- Corollary (b) arithmetic: the sum is at least (log N − A)²/(2 log χ).
+
+Believed, by reasoning only:
+
+- Recursive Path ORAM and Circuit ORAM satisfy hypotheses 1–3 behaviourally.
+- No contradiction with a client-side position map (one level only), linear scan, or c ≥ N
+  (negative terms).
+- The single-level bound is weaker than the Goldreich–Ostrovsky counting bound, since
+  2^κ(c) ≥ c+2.
+- For product-structured roles, counting gives the same form, R·log(n/(c+t))/log(c+2).
+- A grouped tree ORAM with R co-requested records per key needs bucket size Ω(R/log R),
+  consistent with κ(c) at c ≈ R.
+
+### What was done
+
+All seven findings were applied to the note: the model now states request boundaries, an
+online client and c ≥ 1; Lemma A uses the function g; hypothesis 1 says "over all levels";
+Corollaries (a) and (b) are reworded; Section 8 has the corrected error term and a fallback
+argument for schemes with a failure event. **The fallback argument was written after this
+report and has not been refereed.**
+
+## Report 2: Appendix B (Theorem 1′)
+
+**Verdict:** no FATAL error and no GAP in the proof of Theorem 1′. The only GAP is in the
+"Use" paragraph.
+
+### Findings
+
+1. **GAP. "Use" paragraph.** The claim that a hierarchical trie scheme satisfies the
+   hypotheses is asserted, not shown. The arithmetic is right (2A ≤ W ⟺ q ≥ 16 log₂ n),
+   but a standard hierarchical design fails the hypotheses in two ways:
+   - **Rebuilds.** With rebuild period about A_λ, every interval (s, s+W/2] contains a
+     rebuild. If the rebuild redraws the hash or creates new node records, g_λ is not fixed
+     at time 0 and Hypothesis 1 fails. Then U_s is not time-0 measurable and Entry fails,
+     because the carrier read at τ was not read at s.
+   - **Absent keys.** Necessity for a key stored in a deeper level needs the level-λ search
+     to read the node of g_λ(k) even when the key is absent or the node is empty. This must
+     hold with probability 1.
+
+   Fix: state both as explicit design assumptions (persistent hash and node records, fully
+   materialised depth).
+2. **MINOR. Maturity, averaging over v.** "x log x is convex" is not enough, because t̄(v)
+   also varies. The step needs joint convexity of (Q,a) ↦ Q log(Q/a), which holds. Also
+   Q ↦ Q log(Q/a) decreases for Q < a/e, so E Q ≥ (1−ε)W/2 does not give the bound
+   directly. Fix: with θ = E Q/(W/2), check
+   (1−θ) log₂((W/2)/a) ≤ ε log₂ W + 0.53 + θ log₂ θ. It holds since a ≥ 1 and
+   θ log₂ θ ≥ −1/2.
+3. **MINOR. Constants.** All are valid but loose. Jensen applied to σ_s/q_s gives
+   −0.531·W/2 instead of −1.07·W/2. The constant 1.6 can be 1.14 as written (grid margin
+   0.47). The proof uses ε_λ ≤ 1/2, which the statement omits; it is in fact unnecessary.
+   Add it or drop it.
+4. **MINOR. "The keys in the window are distinct."** This is false for N = 2W, where
+   k_{s−W} = k_{s+W}. Only k_{s′} ≠ k_s is needed, and that holds. The window [s−W, s+W]
+   is sufficient for both steps: growth needs |s−s′| ≤ W−1, maturity needs ≤ W/2−1.
+5. **MINOR. Growth wording.** b°_s, γ°_s must be conditional on (v,x). What is applied per
+   term is the one-record split inequality of Claim 3(1) under P(· | U_s=1), not Lemma A.
+   The joint bound is then taken under the unconditioned law, using
+   Σ_s 1[U_s=1, carrier ∈ S] ≤ c+1 pointwise. Say so.
+6. **MINOR. Last sentence of "Use".** For constant q ≥ 16 the theorem already applies with
+   W = 2A and ε = 8/q ≤ 1/2. It gives (1−8/q) log₂ W − O(1) per level. No new maturity step
+   is needed; the bound is void only for q ≤ 8.
+7. **MINOR. "Correction at most 2.1".** Correct (ε log₂ W < 1/2; numerically at most
+   2.073). The leading term also loses log₂(8 log₂ n_λ), and W must be an even integer ≥ 2,
+   so n ≥ 128.
+
+### Verified
+
+By hand:
+
+- U_s is a function of (g_λ, y) only, and Pr[U_s=0] ≤ 4W/n.
+- Entry holds, even without conditioning on U_s.
+- h°_s = Pr[U_s=1]·H_{P(·|U_s=1)}(C_s | V), so the weighted split term is f(b°, γ°) by
+  homogeneity, and conditioning on x is harmless.
+- Clean live terms have distinct carriers.
+- μ°_s ≤ μ_s ≤ π with π unconditional, so perfect security is not needed on {U_s=1}.
+- σ_s = q_s² 2^{−H₂}, both Jensen steps, the summation and the final display are correct.
+- A scheme correlated with the collision pattern does not break any step; the weights
+  absorb it.
+
+By script (`checks/referee/growth_general.py`, `maturity_checks.py`):
+
+- Growth: hill-climb with partial cleanliness, hidden carrier identity and state-dependent
+  rules. The maximum rise is 2.0000 for c=1 and 2.7541 for c=2, never above κ(c). A power
+  check with three clean terms sharing a carrier gives 3.0.
+- Maturity: random search finds worst constant 0.20 against the claimed 1.07.
+- The final inequality on a grid, joint convexity, and the 2.1 remark all pass.
+- `checks/check_weighted_growth.py` reproduces 1.9999.
+
+Only believed: Sections 1–4 and Appendix A. The "Use" claim could not be verified.
+
+### What was done
+
+All seven findings were applied. The "Use" paragraph now states the two design
+assumptions and says that no published scheme is known to satisfy them. The maturity step
+uses joint convexity and the tighter constant.
+
+## Not refereed
+
+- The fallback argument in Section 8 ("Schemes with a failure event").
+- Sections 9 and 10 and the section "Next steps". They are outlines, not proofs.
+- `notes/problem-and-literature.md`.
