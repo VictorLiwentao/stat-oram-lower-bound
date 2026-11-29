@@ -181,6 +181,20 @@ All seven findings were applied. The "Use" paragraph now states the two design
 assumptions and says that no published scheme is known to satisfy them. The maturity step
 uses joint convexity and the tighter constant.
 
+## Review of one-probe epochs and page transfer
+
+An independent AI referee read the proof texts on November 29, 2026 and checked their extensions. The following summarizes its report.
+
+- **One-probe epochs.** The referee found no fatal error in the adaptive trace proof, the seed-support count or the cost of independent materialized refresh. It checked the reference law separately on each branch of an adaptive caller. The text incorporates its observation that averaging over a uniform real key bounds the probability of keeping an old address even when the new address law is nonuniform.
+- **Decoy probes and relocation.** The referee found the tuple-coverage and expected-cost inequalities valid without a length cap, and checked the pointwise counts on 70,656 finite cases. The relocation claim uses joint coverage of all the reads. The independent-refresh write count requires the identifiable-address table model. The note now states both qualifications explicitly.
+- **Coded startup.** The referee checked the fiber-size union bound, certification under shared online tapes, and TV comparisons on a fixed database. It independently enumerated all 65,536 maps from three bits to two bits for the fiber inequality, and checked 9,216 simulated two-read executions for the exact certificate. It also reviewed the bounded-error extension. Conditioning on the actual probe union preserves uniformity within the realized fiber, and the two exceptional-database probabilities add. Its additional checks covered 65,535 nonempty classes of two two-bit words and 936 realized fibers in bounded-error simulations. The result needs a short seed for the whole initial encoding. No recurring steady-state charge follows.
+- **Prefix quotas.** The referee checked the reset endpoints, the disjoint age ranges, the use of at most $2q+1$ hash inputs, the second moment and the zero cross-level covariance. The calculation concerns the bare quota check. Overflow-handling schemes lie outside it.
+- **Private locators.** The referee found no gap in the boundary decoder or in transferring each interval's count to a common reference trace. It checked that several field updates on one page require sending only one boundary handle. The text now makes explicit that a component cannot replay old public traces or read elapsed time for free. The recursion result requires independent logical input mixtures and disjoint probe charges.
+- **Independent finite checks.** For four permutation inputs the referee checked 81 adaptive second-query rules at a fixed first input and obtained worst six-round TV $1/48$. It checked all 2,401 four-call traces over two addresses with up to two probes per call. In the two-level quota example it found mean witness count $5/128$, variance $1449/32768$, and zero cross-level covariance. It also checked the handle loss on a finite grid of page and field counts.
+- **Limits.** The referee checked model compatibility against Krapivin–Shi, including its externally indexed super-word store. It did not implement an ORAM, establish novelty, certify a published implementation against the composition hypotheses, or formally verify the proofs. No human has reviewed this work.
+
+[Epoch construction and clone test](one-probe-epochs.md) · [Coded startup](coded-startup.md) · [Transfer argument](whole-page-transfer.md)
+
 ## Not refereed
 
 - The fallback argument in Section 8 ("Schemes with a failure event").
