@@ -90,8 +90,10 @@ $\mu_j(x) \le \Pr[x \in P_j \mid v]$ for every cell $x$.
 By perfect security, $\pi(x) = \Pr[x \in P_j \mid v]$ does not depend on $j$.
 A cell holds one record, so $\sum_j \mu_j(x) \le 1$. Hence
 
-$$\sum_j \sum_{x} \mu_j(x)^2 \le \sum_x \pi(x) \sum_j \mu_j(x) \le \sum_x \pi(x) = \bar t(v).$$
+$$\sum_j \sum_{x} \mu_j(x)^2 \le \sum_x \pi(x) \sum_j \mu_j(x) \le \sum_x \pi(x) \le \bar t(v).$$
 
+The last sum counts distinct cells; repeated probes can make the final inequality strict
+(the previous display used equality; see [issue 1](https://github.com/VictorLiwentao/stat-oram-lower-bound/issues/1)).
 The location `hand` adds at most $c$ to the left side. Jensen gives the second form, and
 Shannon entropy is at least collision entropy. $\qquad\blacksquare$
 
@@ -139,11 +141,13 @@ needed only for keys that were not requested recently.
 
 ## 5. Corollaries
 
-**(a) $\Omega(\log N)$ with unlimited client bookkeeping.** Take one level: the data balls,
+**(a) $\Omega(\log N)$ for a constant-size hand with unlimited client bookkeeping.** Take one level: the data balls,
 $n = N$, read requests in cyclic order, $W = N$. Then
 $\bar t \ge \log_2\!\big(N / (2(\bar t + c)(\bar t + 1))\big) / \kappa(c)$.
 This is a bound of Goldreich–Ostrovsky type for schemes that do not duplicate balls. It is
 slightly weaker than their counting bound, and it is empty for $c \ge N/2$.
+The earlier heading omitted the dependence on hand size. For $c=\log^2 N$ and polylogarithmic
+$\bar t$, the displayed right-hand side has order $\log N/\log\log N$. See [issue 1](https://github.com/VictorLiwentao/stat-oram-lower-bound/issues/1).
 
 **(b) Recursive position maps.** Let level $r$ have $n_r = N/\chi^r$ position-map blocks.
 Each block is one indivisible record, and every request reads its block at every level.
@@ -179,11 +183,11 @@ Theorem 1 does not apply to their scheme as stated, because of Gap 2.
 
 ## 6. What this says about the rebuild question
 
-The question was whether a level of a pointer-indexed structure can be rebuilt in $O(n)$
-word probes. In Model I the answer is no for single-carrier schemes. Each lookup makes the
-adversary learn where one index record is. Before that record is needed again, its location
-must regain about $\log n_\lambda$ bits (Lemma B). Each probe supplies at most $\kappa(c)$
-bits (Lemma A). Sorting is not the waste; the output of the rebuild demands the work.
+**Correction, 2026-11-29.** The previous version concluded that a level of a single-carrier
+pointer index cannot be rebuilt in $O(n)$ word probes. Theorem 1 bounds total probes. Its
+hypotheses do not assign probes to a rebuild, and location entropy can grow during lookups
+or background work. Deriving a cost for the rebuild itself would require an upper bound on
+the contribution of those other probes. See [issue 1](https://github.com/VictorLiwentao/stat-oram-lower-bound/issues/1).
 
 A computational scheme avoids this cost because the PRF supplies fresh locations for free.
 It has no index records to hide.
@@ -234,8 +238,8 @@ Necessity and the hand bound must still hold with probability 1.
 $$\sum_j\sum_x \mu_j(x)^2 \le \sum_j\sum_x \mu_j(x)\,\pi_j(x)
 \le \sum_x \bar\pi(x) + \sum_j \max_x |\pi_j(x) - \bar\pi(x)| .$$
 
-Here $\sum_x \bar\pi(x)$ is the expected number of probes averaged over the candidates; call
-it $\bar t(v)$. The last sum is at most $\sum_j \mathrm{TV}(P_j \mid v,\ \bar P \mid v)$. The prefix
+Here $\sum_x \bar\pi(x)$ is the expected number of distinct cells averaged over the candidates,
+bounded by their average expected probe count $\bar t(v)$. The last sum is at most $\sum_j \mathrm{TV}(P_j \mid v,\ \bar P \mid v)$. The prefix
 $v$ has the same law under all candidates, so the expected distance of the conditional
 laws equals the distance of the joint laws. Hence its expectation over $v$ is at most
 $m\delta$. So Lemma B holds with $\bar t(v) + c$ replaced by $\bar t(v) + c + \varepsilon(v)$,
@@ -380,6 +384,11 @@ Proof plan.
    through the hand, where Lemma A bounds it. This step is not worked out.
 
 The rest is the proof of Theorem 1.
+
+The later [dynamic search-path note](dynamic-search-paths.md) handles rotating binary
+trees with persistent records at the comparison nodes. It also gives a cost-moment bound
+for leaf-oriented trees with explicit, rewritable separators. The general target above
+allows other representations.
 
 ## Next steps, in order of value
 

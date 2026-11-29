@@ -186,3 +186,16 @@ uses joint convexity and the tighter constant.
 - The fallback argument in Section 8 ("Schemes with a failure event").
 - Sections 9 and 10 and the section "Next steps". They are outlines, not proofs.
 - `notes/problem-and-literature.md`.
+
+## Report 3: Dynamic search paths
+
+An independent AI referee received the proof text with instructions to look for errors. It reviewed the node-per-key argument, then reviewed the expanded note with the leaf-oriented argument. The following summarizes its returned reports of November 29, 2026.
+
+- **Persistent key records.** The referee found no gap in the finite inequality, the statistical-error accounting or the extraction of a fixed sequence. It checked the conditional trace comparison on the common prefix, both applications of log-sum, mark entry after a read, the per-probe entropy argument and variable request lengths. Its independent enumeration checked the shallow-key bound on 226,582 tree/interval pairs with 2–9 keys.
+- **Rewritable separators.** The referee found no gap in the cost-moment inequality. The least common ancestor forces a read of the named cut. Intrinsic tags and uniqueness over *all* physical storage at the boundaries keep cut ownership outside the touched set fixed even if all pointers change. Uniqueness among reachable nodes alone would be insufficient. It checked the vector entropy bound, the zero-probe case and the maximum-cost consequence. Its independent enumeration checked the depth and adjacent-cut properties on 285,861 full-tree/interval pairs through ten leaves.
+- **Cyclic shift.** In a final pass the referee verified the new pointers and root, the deterministic trace, and the difference between the $k\log k$ marginal gain and $\log k$ joint gain. Prepending a leaf scan makes a complete read. The example concerns all cuts, so a better bound for workload-selected marks remains possible.
+- **Attempted upper bound.** The referee checked the public batch-region calculation against a fixed logical prefix. Its obstruction requires that all candidate regions and alternative requests can be specified without the hidden state.
+- **Clarifications made.** The comparison now distinguishes Krapivin–Shi's hash-based ORAM from their order-preserving search tree. The maximum-cost consequence explicitly conditions on a polylogarithmic hand and negligible errors and gives no frequency estimate.
+- **Limits.** No audit of a complete ORAM implementation, novelty determination, human review or formal verification. The referee did not extend either theorem to arbitrary statistical ORAM.
+
+[Reviewed note](dynamic-search-paths.md)

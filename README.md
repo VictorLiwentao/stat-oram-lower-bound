@@ -28,9 +28,9 @@ sources are in [notes/problem-and-literature.md](notes/problem-and-literature.md
 
 ## Read this first: how much to trust the results
 
-- Everything here was produced by an AI agent (Claude) on 2026-11-16, in one working
-  session with the repository owner.
-- The proofs were attacked by two independent AI referees. They found no fatal error.
+- The original entropy-method note was written by an AI agent (Claude) in November 2026.
+  The later dynamic search-path proofs were written by Codex and independently AI-refereed.
+- The original proofs were attacked by two independent AI referees. They found no fatal error.
   Their gaps and minor points are fixed. The reports are in
   [notes/referee-reports.md](notes/referee-reports.md).
 - **No human expert has checked any proof.** There is no formal proof.
@@ -43,7 +43,7 @@ sources are in [notes/problem-and-literature.md](notes/problem-and-literature.md
 
 ## Claimed results
 
-All results are in the indivisible-record model (Model I of the note), with `c` the number
+The results in the table use the indivisible-record model (Model I of the original note), with `c` the number
 of records the client can hold.
 
 | Claim | Statement | Status |
@@ -51,7 +51,7 @@ of records the client can hold.
 | Lemma A (movement) | One probe raises the total hidden location entropy by at most `κ(c) = (c+1)·h(1/(c+1)) ≤ log₂(c+1) + 1.45` bits. Tight. | AI-refereed; numeric check |
 | Lemma B (hiding) | Records that different requests must read cannot sit at predictable cells. | AI-refereed; referee's linear-programming check |
 | Theorem 1 | A scheme whose index has levels with `n_λ` roles, one record per role, read by every request, needs about `Σ_λ log n_λ / κ(c)` probes per request. | AI-refereed |
-| Corollary (a) | `Ω(log N)` even with unlimited client bookkeeping (a bound of Goldreich–Ostrovsky type). | AI-refereed |
+| Corollary (a) | `Ω(log N)` for a constant-size hand, even with unlimited client bookkeeping (a bound of Goldreich–Ostrovsky type). | AI-refereed |
 | Corollary (b) | Recursive position maps with `χ` labels per block need `Ω(log² N / (log χ · log c))` probes. | AI-refereed. That Path ORAM and Circuit ORAM meet the hypotheses is believed, not checked line by line |
 | Theorem 1′ | The same bound for roles given by a secret hash, when a record is needed only for keys not requested recently. | AI-refereed. No published scheme is known to meet the hypotheses |
 | Section 8 | Extension from perfect to statistical security with negligible error. | AI-refereed, except the fallback argument for schemes with a failure event, which was written later |
@@ -63,6 +63,11 @@ The idea in one paragraph: each lookup shows the adversary where one index recor
 Before that record is needed again, its location must regain about `log n` bits of
 entropy (Lemma B). One probe supplies at most `κ(c)` bits (Lemma A). A pseudorandom
 function supplies these bits for free, so the computational case escapes.
+
+A [later note on rotating binary search trees](notes/dynamic-search-paths.md) proves a
+restricted `Ω(log² N / log log N)` expected amortized word-probe bound for polylogarithmic
+hands when a lookup must touch the persistent key records on its pre-request path.
+It also treats leaf-oriented trees with explicit separators and bounded per-request cost.
 
 ## What is still open
 
