@@ -7,6 +7,18 @@ paths in this repository.
 
 The referees are AI agents. Their reports are evidence, not a human review.
 
+## Review of the growing-packing construction
+
+Two independent AI referees received the full [submitted proof](packed-label-routing.md) on November 29, 2026. Both reviewed the fixed-sequence, hidden-contents word-probe theorem. The following are summaries of their reports. No human review or formal verification has taken place.
+
+**Full construction.** The first referee checked that a stalled page retains both of its pointers, that repeated target/sibling exchanges retire distinct label draws, and that a suspended parent can receive a new child handle without another path lookup. The referee checked the empty-tree initialization, working-set size, bucket capacity and fixed scalar input sequence against Path ORAM Theorem 1, as well as padding, epoch transitions and replay of committed operations. The referee found no fatal error or missing asymptotic step. Their independent finite enumeration covered 128,576 page-access strings with packing factors 2, 3 and 4, 24 toy placements, and 6,144 four-bucket routing cases.
+
+**Bulk routing and joint privacy.** The second referee checked the independent thinning at each radix cut, conditioning on final capacity in the ideal layout, public preprocessing and extraction traces, and the input-independent sequence of exchanges seen by the observer. The ideal physical slots need only be exchangeable under renaming the logical copies. Intermediate overflow must be charged before conditioning on success. The referee also checked cost and recovery across an interrupted epoch change and found no major mathematical error. Their independent enumeration covered 6,144 four-bucket routing cases and all 20 ordered two-ID projections for five copies in four buckets of capacity two. In the latter instance the probability of final fit was exactly 75/128 and the 20 projections were identical.
+
+**Revisions.** Both referees identified the possibility of unbounded rejection sampling while randomly ordering slots. The note now samples bounded-length fair-bit priorities for all slots and enters the existing exact recovery procedure on a tie. The ordering is uniform conditional on distinct priorities. The note now specifies a payload-independent eviction tie-break, maximum-width radix digits except at the end, disjoint buffers for each routing stage, and sequential recovery-log writes in the transcript simulator. The ideal placement condition is stated separately from the removal of the stash and routing limits in the analysis. The first referee reread the revision, checked the tie probability and exact recovery, and reported no outstanding mathematical issue in the stated model.
+
+Neither referee claimed independent verification of the published stash proof, formal verification of the hierarchy, security for requests chosen adaptively from the physical trace, or novelty. The two sets of enumeration results are referee-reported evidence. The [committed Python check](../checks/check_packed_label_routing.py) is a separate reproducible test.
+
 ## Report 1: Sections 1–5, 8 and Appendix A
 
 **Verdict:** no FATAL error found. Lemma A, Lemma B, Theorem 1 (Appendix A), Corollaries
