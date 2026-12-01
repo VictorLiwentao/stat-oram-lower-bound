@@ -1,6 +1,7 @@
 \documentclass[12pt,letterpaper]{article}
 \usepackage[margin=0.88in,top=0.86in,bottom=0.85in]{geometry}
 \usepackage{amsmath,amssymb,booktabs,tabularx,xcolor,fancyhdr,hyperref}
+\usepackage{tikz}
 \definecolor{ink}{HTML}{173E50}\definecolor{accent}{HTML}{146C67}
 \hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={Statistical ORAM with one-word blocks},pdfauthor={AI-assisted research notes}}
 \linespread{1.045}\pagestyle{fancy}\fancyhf{}\lhead{\small\color{ink}Statistical ORAM with one-word blocks}\rhead{\small\color{ink}Research notes}\cfoot{\small\thepage}
@@ -36,7 +37,64 @@ Statistical, one word & Published baseline $O(\log^2 N)$ and general lower bound
 Statistical, wide blocks & Krapivin--Shi obtain $O(\log_B N)$ block transfers for $B\geq \log^{1+\varepsilon}N$ words and fixed $\varepsilon>0$.\\ \bottomrule
 \end{tabularx}
 
-\sub{Evidence.} This is a synthesis of AI-authored proofs and independent AI referee reports. No human expert review, formal verification or priority determination is recorded. The main construction and audit are merged into the public repository. The restricted tree, startup and exchange results are preserved in open PRs. Sources and checks appear on page~\pageref{sources}.
+\sub{Evidence.} This is a synthesis of AI-authored proofs and independent AI referee reports. No human expert review, formal verification or priority determination is recorded. The main construction and audit are merged into the public repository. The restricted tree, startup and exchange results are preserved in open PRs. Three worked diagrams appear on page~\pageref{figures}. Sources and checks appear on page~\pageref{sources}.
+
+\pg\hd{The construction in three diagrams}\phantomsection\label{figures}
+\newcommand{\diagramtitle}[1]{\par\smallskip{\large\bfseries\color{ink}#1}\par}
+\tikzset{cell/.style={draw=ink!50,minimum width=1.32cm,minimum height=.52cm,inner sep=1pt},
+prev/.style={cell,fill=white},curr/.style={cell,fill=accent!15,draw=accent},
+tag/.style={font=\small\sffamily,text=ink},info/.style={font=\small\sffamily,anchor=west,text=ink}}
+\diagramtitle{How one hot field refreshes a whole page}
+For $b=3$, request field 0 three times. Each cell gives the table and token index in that field's selector. $P$ is the previous table and $C$ is current.\par
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\field in {3.7/0,5.2/1,6.7/2}
+  \node[tag] at (\x,0) {Field \field};
+\foreach \y/\lab in {-.57/Initial selectors,-1.19/After phase 0,-1.81/After phase 1,-2.43/After phase 2}
+  \node[info] at (0,\y) {\lab};
+\foreach \x/\num in {3.7/0,5.2/1,6.7/2}
+  \node[prev] at (\x,-.57) {$P[\num]$};
+\foreach \x/\y/\num in {5.2/-1.19/1,6.7/-1.19/2,6.7/-1.81/2}
+  \node[prev] at (\x,\y) {$P[\num]$};
+\foreach \x/\y/\num in {3.7/-1.19/1,3.7/-1.81/2,5.2/-1.81/3,3.7/-2.43/4,5.2/-2.43/3,6.7/-2.43/5}
+  \node[curr] at (\x,\y) {$C[\num]$};
+\foreach \y/\lab in {-.57/Private page state,-1.19/Field 0 refreshed twice,-1.81/Sibling refresh reaches field 1,-2.43/Sibling refresh reaches field 2}
+  \node[info] at (7.65,\y) {\lab};
+\end{tikzpicture}
+\end{center}
+At the last row all three selectors point into $C$. The page can now retire $P$.
+
+\diagramtitle{How two workloads can expose the same addresses}
+Take just the current-copy read from each of two visits. $A_0,A_1$ are successive copies for page $A$. These are two possible paired layouts in the proof.\par
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\num in {4.05/0,5.55/1,7.05/2,8.55/3}
+  \node[tag] at (\x,0) {Slot \num};
+\node[tag] at (11.55,0) {Visible reads};
+\node[info] at (0,-.65) {Visit $A$, then $A$};
+\node[info] at (0,-1.35) {Visit $A$, then $B$};
+\foreach \x/\y/\id in {4.05/-.65/B_0,7.05/-.65/B_1,4.05/-1.35/A_1,7.05/-1.35/B_1}
+  \node[prev] at (\x,\y) {$\id$};
+\foreach \x/\y/\id in {5.55/-.65/A_0,8.55/-.65/A_1,5.55/-1.35/A_0,8.55/-1.35/B_0}
+  \node[curr] at (\x,\y) {$\id$};
+\foreach \y in {-.65,-1.35} \node[tag] at (11.55,\y) {$1\rightarrow3$};
+\end{tikzpicture}
+\end{center}
+Setup writes slots in public order. Their copy IDs stay private. Writing in copy-ID order would reveal the mapping. Section 3 extends this example to every probe.
+
+\diagramtitle{How many new tables must an epoch prepare?}
+With $N=12$ visits and width $b=4$, every real rollover uses four visits to one page. Each square below represents one new candidate table.\par
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[info] at (0,0) {One candidate per visit};
+\node[info] at (0,-.7) {Two-list allocation};
+\foreach \i in {0,...,11} \draw[fill=ink!12,draw=ink!60] (5.15+.37*\i,-.17) rectangle ++(.30,.34);
+\foreach \i in {0,1,2} \draw[fill=accent!25,draw=accent] (5.15+.37*\i,-.87) rectangle ++(.30,.34);
+\node[info] at (9.95,0) {12 tables};
+\node[info] at (9.95,-.7) {3 tables};
+\end{tikzpicture}
+\end{center}
+Both variants also need initial page tables. The two-list variant prepares 12 dummy descriptors and 3 real descriptors and consumes one descriptor per visit.
 
 \pg\hd{1. The model and the resource being saved}
 A logical array has $N$ words of $w=\Theta(\log N)$ bits. A physical probe reads or writes one such word. The word size suffices to address the polynomial-size server. Local computation and fresh independent coins are free; all retained private bits, including suspended path buffers and scratch used by a rebuild, count toward the polylogarithmic client budget. The server performs ordinary storage operations. There is no private random-function oracle.
@@ -72,7 +130,7 @@ At the end of phase $b-1$, each field has undergone the scheduled second exchang
 
 \sub{Why recursion does not branch.} Descend through just the target handles. At each level, hold the target path and stash privately while the child updates its handle. On return, replace the target value, finish its path writeback and perform the sibling's exchange locally. Treat the sibling value as opaque. No second descent follows it. The fixed stack order yields exactly two scalar exchanges per layer. Using five records per bucket and a stash cap $R=\lceil\log^2(2N)\rceil$, the imported Path ORAM tail bound for a fixed scalar-name sequence is $14(0.6002)^R$ per access. The paths, stashes and suspended state use $O(L(R+A+b))$ private words, still polylogarithmic in bits. \mainref{packed-label-routing}.
 
-\pg\hd{3. Preparing the copies and hiding repeat visits}
+\pg\hd{3. Preparing the copies and hiding repeat visits}\label{coupling}
 \sub{Routing with a visible setup trace.} Use epochs of $N$ requests. Partition records into buckets of $u=\lceil\log^2(2N)\rceil$ slots and use a radix of order $\log N$. An injective routing first sends each real item to an independent random intermediate bucket, then to its destination bucket. At a stage the client reads every slot of each switch, rearranges privately and writes padded buckets in public order. Either leg has $O(1+A/D)$ stages. After fixing $s$ of the $h$ bucket bits on the first leg, at most $2^su$ items can contribute to a given bucket, each with probability $2^{-s}$. On the second leg, the specified destination prefix gives the analogous bound with $h-s$. Capacity $4u$ overflows with probability $\exp(-\Omega(u))$ per bucket by concentration.
 
 To place copies, assign independent random target buckets and inject the items within each bucket into randomly ordered slots. Finite random priorities give a uniform order conditional on no ties. Route the resulting pointers back to logical-ID order, construct the linked copies there, then route the full records into their physical slots. All words transferred count. The ideal placement law conditions only on the final capacities fitting and is exchangeable under renaming logical IDs. Intermediate failures are charged in the coupling to the real machine.
@@ -84,7 +142,7 @@ To place copies, assign independent random target buckets and inject the items w
 \pg\hd{4. Larger packing and its current limit}
 The first construction allocates a candidate table for every request at each layer. Together with the initial tables, this gives $O(Nb^2)$ words of copies per layer per epoch. At $b=\max(2,\lfloor D^{1/3}\rfloor)$, their routing fits within $O(NA)$ word probes. This already yields the stated triple-logarithmic saving.
 
-\sub{Two-list allocation.} If a page receives $v_p$ visits, it rolls over $\lfloor v_p/b\rfloor$ times. At most $\lfloor N/b\rfloor$ real tables are needed across all pages in one epoch. In a common shuffled pool place one list with that many real root descriptors and a second list with $N$ dummy descriptors. Keep both head pointers privately. Each visit consumes exactly one descriptor: the real head on rollover, the dummy head otherwise. Even a run of consecutive rollovers fits this budget. Every consumed ID is distinct. A third independent matching of these IDs extends the proof on page 4. The metadata preparation and the full cost per layer per epoch are, respectively,
+\sub{Two-list allocation.} If a page receives $v_p$ visits, it rolls over $\lfloor v_p/b\rfloor$ times. At most $\lfloor N/b\rfloor$ real tables are needed across all pages in one epoch. In a common shuffled pool place one list with that many real root descriptors and a second list with $N$ dummy descriptors. Keep both head pointers privately. Each visit consumes exactly one descriptor: the real head on rollover, the dummy head otherwise. Even a run of consecutive rollovers fits this budget. Every consumed ID is distinct. A third independent matching of these IDs extends the proof on page~\pageref{coupling}. The metadata preparation and the full cost per layer per epoch are, respectively,
 \[
      O\bigl(Nb(1+A/D)\bigr),\qquad O\bigl(NA+Nb(1+A/D)\bigr).
 \]
