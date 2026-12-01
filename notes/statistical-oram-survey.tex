@@ -1,0 +1,212 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[margin=0.88in,top=0.86in,bottom=0.85in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,xcolor,fancyhdr,hyperref}
+\usepackage{tikz}
+\definecolor{ink}{HTML}{173E50}\definecolor{accent}{HTML}{146C67}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={Statistical ORAM with one-word blocks},pdfauthor={AI-assisted research notes}}
+\linespread{1.045}\pagestyle{fancy}\fancyhf{}\lhead{\small\color{ink}Statistical ORAM with one-word blocks}\rhead{\small\color{ink}Research notes}\cfoot{\small\thepage}
+\setlength{\headheight}{16pt}\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt minus 1pt}
+\setlength{\emergencystretch}{2em}\raggedbottom
+\newcommand{\hd}[1]{\section*{\color{ink}#1}}
+\newcommand{\sub}[1]{\textbf{\color{ink}#1}\enspace}
+\newcommand{\pg}{\clearpage}
+\newcommand{\poly}{\operatorname{polylog}}
+\newcommand{\tv}{\operatorname{TV}}
+\newcommand{\src}[2]{\href{https://github.com/VictorLiwentao/stat-oram-lower-bound/blob/#1/notes/#2.md}{full argument}}
+\newcommand{\mainref}[1]{\src{5792f2c}{#1}}
+\newcommand{\earlyref}[1]{\src{1444acb}{#1}}
+\begin{document}
+\thispagestyle{plain}
+{\small\sffamily\color{accent} RESEARCH NOTE \hfill 30 NOVEMBER 2026}\par
+\vspace{6pt}
+{\Huge\bfseries\color{ink} Statistical ORAM with\\[2pt] one-word blocks}\par
+{\large Restricted lower bounds and a candidate improvement over recursive Path ORAM}\par
+\vspace{5pt}
+\sub{Abstract.} An online oblivious RAM (ORAM) must hide which logical word a client reads or writes, even when a long sequence of physical addresses is visible. The project began by asking whether statistical privacy forces more than logarithmically many probes. Its strongest positive outcome is a candidate construction using
+\[
+                 O\!\left(\frac{\log^2 N}{\log\log\log N}\right)
+\]
+amortized probes after initialization. It supports arbitrary word reads and writes with polylogarithmic private memory. The construction stores small page handles recursively, keeps independent leaf labels in single-use server copies, and refreshes one sibling on every page visit. A second allocation method increases the number of fields per page while preserving this bound. The lower-bound arguments identify costs forced by particular search paths, private handles and short setup seeds. The optimal general statistical probe complexity remains open.
+
+\smallskip
+\begin{tabularx}{\linewidth}{@{}p{.30\linewidth}X@{}}
+\toprule
+\textbf{Setting} & \textbf{Amortized cost or status}\\ \midrule
+Computational, one word & $\Theta(\log N)$ with one-way functions in the usual model.\\
+Statistical, one word & Published baseline $O(\log^2 N)$ and general lower bound $\Omega(\log N)$. The displayed candidate improves the upper endpoint if correct.\\
+Statistical, wide blocks & Krapivin--Shi obtain $O(\log_B N)$ block transfers for $B\geq \log^{1+\varepsilon}N$ words and fixed $\varepsilon>0$.\\ \bottomrule
+\end{tabularx}
+
+\sub{Evidence.} This is a synthesis of AI-authored proofs and independent AI referee reports. No human expert review, formal verification or priority determination is recorded. The main construction and audit are merged into the public repository. The restricted tree, startup and exchange results are preserved in open PRs. Three worked diagrams appear on page~\pageref{figures}. Sources and checks appear on page~\pageref{sources}.
+
+\pg\hd{The construction in three diagrams}\phantomsection\label{figures}
+\newcommand{\diagramtitle}[1]{\par\smallskip{\large\bfseries\color{ink}#1}\par}
+\tikzset{cell/.style={draw=ink!50,minimum width=1.32cm,minimum height=.52cm,inner sep=1pt},
+prev/.style={cell,fill=white},curr/.style={cell,fill=accent!15,draw=accent},
+tag/.style={font=\small\sffamily,text=ink},info/.style={font=\small\sffamily,anchor=west,text=ink}}
+\diagramtitle{How one hot field refreshes a whole page}
+For $b=3$, request field 0 three times. Each cell gives the table and token index in that field's selector. $P$ is the previous table and $C$ is current.\par
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\field in {3.7/0,5.2/1,6.7/2}
+  \node[tag] at (\x,0) {Field \field};
+\foreach \y/\lab in {-.57/Initial selectors,-1.19/After phase 0,-1.81/After phase 1,-2.43/After phase 2}
+  \node[info] at (0,\y) {\lab};
+\foreach \x/\num in {3.7/0,5.2/1,6.7/2}
+  \node[prev] at (\x,-.57) {$P[\num]$};
+\foreach \x/\y/\num in {5.2/-1.19/1,6.7/-1.19/2,6.7/-1.81/2}
+  \node[prev] at (\x,\y) {$P[\num]$};
+\foreach \x/\y/\num in {3.7/-1.19/1,3.7/-1.81/2,5.2/-1.81/3,3.7/-2.43/4,5.2/-2.43/3,6.7/-2.43/5}
+  \node[curr] at (\x,\y) {$C[\num]$};
+\foreach \y/\lab in {-.57/Private page state,-1.19/Field 0 refreshed twice,-1.81/Sibling refresh reaches field 1,-2.43/Sibling refresh reaches field 2}
+  \node[info] at (7.65,\y) {\lab};
+\end{tikzpicture}
+\end{center}
+At the last row all three selectors point into $C$. The page can now retire $P$.
+
+\diagramtitle{How two workloads can expose the same addresses}
+Take just the current-copy read from each of two visits. $A_0,A_1$ are successive copies for page $A$. These are two possible paired layouts in the proof.\par
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\num in {4.05/0,5.55/1,7.05/2,8.55/3}
+  \node[tag] at (\x,0) {Slot \num};
+\node[tag] at (11.55,0) {Visible reads};
+\node[info] at (0,-.65) {Visit $A$, then $A$};
+\node[info] at (0,-1.35) {Visit $A$, then $B$};
+\foreach \x/\y/\id in {4.05/-.65/B_0,7.05/-.65/B_1,4.05/-1.35/A_1,7.05/-1.35/B_1}
+  \node[prev] at (\x,\y) {$\id$};
+\foreach \x/\y/\id in {5.55/-.65/A_0,8.55/-.65/A_1,5.55/-1.35/A_0,8.55/-1.35/B_0}
+  \node[curr] at (\x,\y) {$\id$};
+\foreach \y in {-.65,-1.35} \node[tag] at (11.55,\y) {$1\rightarrow3$};
+\end{tikzpicture}
+\end{center}
+Setup writes slots in public order. Their copy IDs stay private. Writing in copy-ID order would reveal the mapping. Section 3 extends this example to every probe.
+
+\diagramtitle{How many new tables must an epoch prepare?}
+With $N=12$ visits and width $b=4$, every real rollover uses four visits to one page. Each square below represents one new candidate table.\par
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[info] at (0,0) {One candidate per visit};
+\node[info] at (0,-.7) {Two-list allocation};
+\foreach \i in {0,...,11} \draw[fill=ink!12,draw=ink!60] (5.15+.37*\i,-.17) rectangle ++(.30,.34);
+\foreach \i in {0,1,2} \draw[fill=accent!25,draw=accent] (5.15+.37*\i,-.87) rectangle ++(.30,.34);
+\node[info] at (9.95,0) {12 tables};
+\node[info] at (9.95,-.7) {3 tables};
+\end{tikzpicture}
+\end{center}
+Both variants also need initial page tables. The two-list variant prepares 12 dummy descriptors and 3 real descriptors and consumes one descriptor per visit.
+
+\pg\hd{1. The model and the resource being saved}
+A logical array has $N$ words of $w=\Theta(\log N)$ bits. A physical probe reads or writes one such word. The word size suffices to address the polynomial-size server. Local computation and fresh independent coins are free; all retained private bits, including suspended path buffers and scratch used by a rebuild, count toward the polylogarithmic client budget. The server performs ordinary storage operations. There is no private random-function oracle.
+
+For a fixed initial database and any two fixed, equal-length logical request sequences $x,y$ of polynomial length, the candidate requires
+\[
+     \tv\bigl(\mathcal L(V(x)),\mathcal L(V(y))\bigr)
+                     \leq \mathrm{negl}(N).
+\]
+The view $V$ includes setup, ordered addresses, read/write flags, request boundaries and rebuilds. Cell contents remain private. The machine answers each request before receiving the next one. The theorem covers workloads chosen independently of the private coins. A caller selecting its next key from the observed physical addresses requires a separate security analysis. Read and write answers are exact, including after a detected overflow.
+
+\sub{Why recursion costs a logarithm.} A scalar Path ORAM access reads and writes one binary-tree path. When the old leaf is supplied, this takes $O(\log N)$ word probes. A client with little private memory must also locate that leaf. Keeping labels in another tree creates the same problem one level higher. With a constant number of fields per page, the recursion can have $\Theta(\log N)$ layers. Simply increasing the page width makes a full page more expensive to transfer. Section~6 explains a lower bound for that interface.
+
+\sub{The proposed accounting.} Set $A=\log_2 N$, $D=\log_2 A$, and let $b$ be the number of fields per page. If $n_0=N$ and $n_{i+1}=\lceil n_i/b\rceil$, the number of external layers is $L=\lceil\log_b N\rceil$. A candidate with $O(A)$ amortized work per layer and $b=\Theta(D)$ pays $O(A^2/\log D)$. For $T$ operations the actual bound including initial setup is
+\[
+                    O( N L A )+ O( T L A ).
+\]
+All later rebuilds belong to the second term. The server footprint in the improved version is $O(NLb+\poly N)$ words. This resource tradeoff and the startup term matter when comparing constructions.
+
+\sub{Status of the question.} A construction supplies an upper bound on the best possible cost. The known $\Omega(\log N)$ lower bound applies even under computational security and hence also under statistical security. A general superlogarithmic lower bound would separate the two regimes. A candidate upper bound above $\log N$ does not give that separation. \mainref{packed-label-routing}.
+
+\pg\hd{2. A page handle that survives growing width}
+At a given layer the fields are individual scalar-tree records. A field's value is either a user word or a constant-word handle for a page at the next layer down. The old leaf for each field must be recoverable on demand. Give each page a previous table $P$, a current table $C$, a phase $r\in\{0,\ldots,b-1\}$ and a selector for each field. A table holds $2b$ independent uniform leaf labels. Each of its $2b$ separately placed copies carries the vector and a pointer to the next copy. Two pointers, the phase and the $b$ short selectors use $O(\log N+b\log b)$ bits per page handle.
+
+\sub{One visit.} Read copy $r$ of $C$ and copy $b+r$ of $P$ via the handle. On an access to field $j$ run the following scalar exchanges.
+\begin{enumerate}
+\item Read $j$ at its selected old leaf, replace or preserve its logical value as requested, remap it to token $C[2r]$, and update its selector.
+\item Read field $r$ at its now-selected leaf, preserve its logical value, remap it to $C[2r+1]$, and update its selector.
+\end{enumerate}
+At the end of phase $b-1$, each field has undergone the scheduled second exchange at least once in this cycle. All surviving selectors refer to $C$. Relabel $C$ as previous, keep its pointer to copy $b$, and install a fresh current table. Initially field $j$ uses token $j$ of its initial previous table. Every token identity is installed at most once and every copy is consumed at most once.
+
+\sub{An instructive boundary case.} If $j=r$, the second path immediately reveals the leaf installed by the first exchange. That is valid because the first path was addressed by the \emph{old} leaf. The two operations must both occur. Omitting the sibling path on coincidence would reveal equality in the request's length.
+
+\sub{Why recursion does not branch.} Descend through just the target handles. At each level, hold the target path and stash privately while the child updates its handle. On return, replace the target value, finish its path writeback and perform the sibling's exchange locally. Treat the sibling value as opaque. No second descent follows it. The fixed stack order yields exactly two scalar exchanges per layer. Using five records per bucket and a stash cap $R=\lceil\log^2(2N)\rceil$, the imported Path ORAM tail bound for a fixed scalar-name sequence is $14(0.6002)^R$ per access. The paths, stashes and suspended state use $O(L(R+A+b))$ private words, still polylogarithmic in bits. \mainref{packed-label-routing}.
+
+\pg\hd{3. Preparing the copies and hiding repeat visits}\label{coupling}
+\sub{Routing with a visible setup trace.} Use epochs of $N$ requests. Partition records into buckets of $u=\lceil\log^2(2N)\rceil$ slots and use a radix of order $\log N$. An injective routing first sends each real item to an independent random intermediate bucket, then to its destination bucket. At a stage the client reads every slot of each switch, rearranges privately and writes padded buckets in public order. Either leg has $O(1+A/D)$ stages. After fixing $s$ of the $h$ bucket bits on the first leg, at most $2^su$ items can contribute to a given bucket, each with probability $2^{-s}$. On the second leg, the specified destination prefix gives the analogous bound with $h-s$. Capacity $4u$ overflows with probability $\exp(-\Omega(u))$ per bucket by concentration.
+
+To place copies, assign independent random target buckets and inject the items within each bucket into randomly ordered slots. Finite random priorities give a uniform order conditional on no ties. Route the resulting pointers back to logical-ID order, construct the linked copies there, then route the full records into their physical slots. All words transferred count. The ideal placement law conditions only on the final capacities fitting and is exchangeable under renaming logical IDs. Intermediate failures are charged in the coupling to the real machine.
+
+\sub{Joint-trace proof.} Fix two workloads. In each layer match their chronological lists of consumed copy IDs position by position. Both lists have distinct entries, so extend this pairing to a permutation of all IDs. Relabel the first ideal layout to obtain the second. Separately pair the retired token identities; independent uniform leaf draws preserve the correct marginal law under this pairing too. Give both worlds the same independent dummy old leaves for setup insertions. Fill the pointers according to each world's actual tables. Setup probes agree because the scans and switches have fixed schedules. Online dereferences agree by the two matchings. Writebacks repeat old paths, and public extraction precedes a fresh epoch. This couples the entire ideal views, including accidental coincidences of numerical leaves.
+
+\sub{Failure and correctness.} Keep an epoch's key-ordered baseline plus a sequential log of committed logical operations. On a priority tie, router overflow or excessive stash, replay the log onto the baseline, retry any uncommitted operation and continue in direct RAM. Recovery may expose keys but preserves the answers. A union bound over any polynomial horizon gives trace distance at most $\mathrm{poly}(N,T)\exp(-\Omega(\log^2 N))$ up to constant factors. Replay occurs at most once. A setup shortcut that scatters copies directly to their destinations in logical-ID order would disclose the ID-to-slot map and identify repeat visits. This explains why the final routing pass is charged. \mainref{joint-trace-packing-audit}.
+
+\pg\hd{4. Larger packing and its current limit}
+The first construction allocates a candidate table for every request at each layer. Together with the initial tables, this gives $O(Nb^2)$ words of copies per layer per epoch. At $b=\max(2,\lfloor D^{1/3}\rfloor)$, their routing fits within $O(NA)$ word probes. This already yields the stated triple-logarithmic saving.
+
+\sub{Two-list allocation.} If a page receives $v_p$ visits, it rolls over $\lfloor v_p/b\rfloor$ times. At most $\lfloor N/b\rfloor$ real tables are needed across all pages in one epoch. In a common shuffled pool place one list with that many real root descriptors and a second list with $N$ dummy descriptors. Keep both head pointers privately. Each visit consumes exactly one descriptor: the real head on rollover, the dummy head otherwise. Even a run of consecutive rollovers fits this budget. Every consumed ID is distinct. A third independent matching of these IDs extends the proof on page~\pageref{coupling}. The metadata preparation and the full cost per layer per epoch are, respectively,
+\[
+     O\bigl(Nb(1+A/D)\bigr),\qquad O\bigl(NA+Nb(1+A/D)\bigr).
+\]
+Thus $b=\Theta(D)$ is feasible. The larger width reduces preparation at a fixed width, but $\log(D^{1/3})$ and $\log D$ have the same asymptotic order.
+
+\sub{A lower bound on the two implementations.} At any layer with at least $\sqrt N$ fields the binary paths alone cost $\Omega(A)$ probes per request. The original router moves at least $\Theta(Nb_i^2)$ words of full vectors through $\Omega(A/D)$ stages at width $b_i$; the two-list version still moves $\Omega(Nb_i)$ words. Consequently the per-layer cost in a full ordinary epoch is bounded below by $\Omega(A\max(1,b_i/D))$ even in the improved version. For polylogarithmic widths, $\log b_i=O(\max(1,b_i/D)\log D)$, while the sum of $\log b_i$ over layers needed to cross $\sqrt N$ is at least $A/2$. This yields $\Omega(A^2/\log D)$ for these specific scan-and-route implementations, including nonuniform widths.
+
+\sub{Why two-word seeds can fail.} Replace a table by affine evaluations $ax+c$ in a field of $q$ possible leaves. Compare three successive accesses with $j=r$ on one fresh page to field zero on three fresh pages. The three sibling paths of the first workload expose one affine function at three distinct points. In the second they are independent, so they satisfy the same relation with probability $1/q$. The ideal trace distance is at least $1-1/q$. More generally, an even-offset vector generated solely by an independent $s$-bit seed has support at most $2^s$, giving advantage at least $1-2^s/q^b$ under the fresh-page and uniform-first-token assumptions. Achieving $O(A^2/D)$ by packing would need a different way of storing, consuming or routing these labels. \mainref{joint-trace-packing-audit}.
+
+\pg\hd{5. When an index must pay for hiding its locations}
+\sub{Movement and hiding.} In the indivisible-record model, track the location $L(\rho)$ of each permanent record, counting all private hand positions as one symbol. A probe can move records only between its addressed cell and the hand of size $c$. After merging those two locations, a record's location is unchanged by the probe. Undoing that merge creates at most a binary split in the posterior. Summing the split entropies using the capacities of the cell and hand bounds the one-probe growth of the summed location entropy by
+\[
+             \kappa(c)=(c+1)h_2(1/(c+1)).
+\]
+Here $h_2$ is binary entropy. The complementary hiding lemma says that if different next requests must read distinct records, few of those records can have predictable locations. In the perfect-security case, at a common view $v$ their conditional location probabilities $\mu_j$ satisfy $\sum_{j,x}\mu_j(x)^2\leq\bar t(v)+c$, including the hand. The same observable address-inclusion law has to cover every candidate request.
+
+\sub{Single carriers.} Suppose each level has one carrier per role, one role per record across levels, hand-to-hand carrier changes, and a required role for each key. Run a workload with no repeated level-$\lambda$ role in windows of $W_\lambda$ requests. The steady-state inequality in the note is
+\[
+ \kappa(c)\bar t\ \geq\ \sum_\lambda
+ \left[\log_2\frac{W_\lambda}{2(\bar t+c)(\bar t+1)}\right]_+ .
+\]
+It compares how precisely a recently touched record is located with how uncertain its location must later become. The secret-role extension uses bounded pair collisions and necessity only for sufficiently old keys. Statistical versions charge the distance between the observable trace laws. In the specified recursive map with packing $\chi$, suitable windows give a bound of order $\log^2 N/(\kappa(c)\log\chi)$ in the note's polylogarithmic regime. Issue 1 qualifies two readings: this counts work anywhere between touches, and the single-level display loses the factor $\kappa(c)$ when the hand grows. Specific published implementations have not been certified against every hypothesis. \mainref{entropy-method}.
+
+\sub{Rotating search trees.} PR 2 permits changing tree shapes. A read must touch the pre-request ordered search path of unique indivisible key records. Searching disjoint intervals of size about $N^{1/4}$ marks many distinct records; each marked key can later be requested by name. Comparing alternative continuations at their common prefix forces marked locations to regain uncertainty despite rotations. The bound is $\Omega(\log^2 N/\kappa(c))$ on some fixed sequence. For leaf-oriented trees with explicit, unique separator tags at request boundaries, the proof instead controls a moment of $t\log(e(t+c))$ and yields $\Omega(\log^2 N/\log\log N)$ under a polylogarithmic per-request cap. A separate public-batch argument forces $d(1-\eta-\delta)$ expected regions visited when $d$ alternatives require disjoint visible regions with error $\eta$ and privacy distance $\delta$. \src{a88f6bc}{dynamic-search-paths}.
+
+\pg\hd{6. What short seeds and independent exchanges cost}
+\sub{One-probe epochs.} A shuffled table serves the first request to a key at its permuted real slot and repeats at fresh dummy slots, with updates kept privately. A limited-independence Feistel permutation makes the sequence of up to $k=\poly N$ distinct inputs statistically close to sampling without replacement, including adaptive choices in this component. The short-epoch online cost is exactly one word probe. For padded domain size $H=\Theta(N+k)$, $M$ private buffer words and $s=\lceil\log\log H\rceil$, the explicit refresh costs $O(sH(1+\log H/\log M))$ probes. An independently rematerialized, directly addressed, one-copy layout costs $\Omega(N)$ per refresh on suitable initialized data. \earlyref{one-probe-epochs}.
+
+\sub{Counting and startup.} For a private $s_0$-bit seed selecting a fixed injection, a visible tuple of designated addresses over $k$ distinct queries requires $s_0\geq\log_2 (N)_k+\log_2(1-\delta)$, with $(N)_k=N(N-1)\cdots(N-k+1)$. With unmarked decoys, coverage of all designated cells within their respective requests, except with probability $\eta$, implies $\bar t\geq(1-\eta-\delta)2^{-s_0/k}(N)_k^{1/k}$. Counting initial records touched anywhere in the epoch gives the weaker left side $c+k\bar t$ when prefetch is allowed. The same note studies a bare $q$-clone prefix quota: a second-moment estimate makes its probability of passing all levels tend to zero if $q\log q=o(\log L)$ for $L=\lfloor\log_q N\rfloor$, under its limited-independence and reset hypotheses. \earlyref{one-probe-epochs}.
+
+Coding the initial cells gives another obstruction. Suppose an $s_0$-bit seed determines the entire initialized state for a given database, with $m$ private bits and $a$-bit addresses. For all but a $2^{-\lambda}$ fraction of uniformly random databases, exact correctness yields, for the union $U$ of addresses in any reference batch of $k$ reads,
+\[
+ (1+a/w)\mathbb E|U|+(m+s_0+\lambda+a+1)/w+1
+        \ \geq\ (1-\delta)N2^{-s_0/k}.
+\]
+A set of initial words and client bits partitions the possible databases into classes. A read answered from that information fixes its coordinate throughout the class. Counting such coordinates gives the inequality and an approximate variant for negligible error. With $a=O(w)$, polylogarithmic seed and client, and $k=\max(1,s_0)$, the batch costs $\Omega(N)$ for almost all databases. Rich server-side setup randomness escapes the hypothesis. \earlyref{coded-startup}.
+
+\sub{Full-page versus single-field exchange.} A caller retains a private handle of at most one word per page. With polynomially many pages and calls of at least $N^\alpha$ for fixed $\alpha>0$, polylogarithmic component memory and negligible errors, exchanging an arbitrary $g$-word page costs $\Omega(g\log N)$ for $g\ge2$. At a time cut, the decoder needs the private state, current handles, and cells accessed on both sides to recover independent replacement values. For a single field the payload crossing the cut falls to one word per exchange, yielding $\Omega(\log N)$. For separate components with independent invocation sequences and disjoint probe charges, full-page composition costs $\Omega(\log^2 N)$ even with variable packing. Single-field composition gives $\Omega(\log^2 N/\log b_{\max})$ under the stated packing assumptions. This distinction motivated the point-update construction. \earlyref{whole-page-transfer}.
+
+\pg\hd{7. Verification, provenance and remaining questions}\label{sources}
+\sub{What the evidence establishes.} The mathematical bounds rest on the written arguments and their explicit hypotheses. The finite tests exercise invariants and find counterexamples to shortcuts. They cannot certify statistical distance over all polynomial horizons or settle priority. The source notes preserve the referee findings and the associated revisions.
+
+\begin{tabularx}{\linewidth}{@{}p{.24\linewidth}X@{}}
+\toprule
+\textbf{Evidence} & \textbf{Scope}\\ \midrule
+Recursive operations & PR 4 reports 2,480 operations over four seeds and 64 epoch extractions. The tests exercise repeated keys, suspended paths, routing and recovery.\\
+Joint-trace projection & In a four-slot enumeration the padded router has joint TV zero. Direct scattering has joint TV one despite online-only TV zero. Conditioning on successful intermediate routes in a deliberately capped toy router gives TV one-half.\\
+Two-list allocator & The recorded checks compare 520 recursive operations to ordinary RAM and enumerate 81 workloads and 720 placements in a small allocator instance.\\
+Restricted bounds & Earlier checks enumerate small search trees, test movement and hiding inequalities, and exercise coded startup and time-cut arguments. Their exact model assumptions are part of each statement.\\ \bottomrule
+\end{tabularx}
+
+\sub{What remains open.} The candidate improves the one-word upper bound if its proof survives expert review. The audit explains why the specified routers do not give $O(\log^2 N/\log\log N)$. The general $\Omega(\log N)$ lower bound leaves room for a logarithmic statistical construction. The project has neither a general separation from computational ORAM nor a proof of optimality for its own upper bound. Adaptive trace-driven inputs for the complete candidate and practical running time remain unverified.
+
+\sub{Primary literature.}
+\href{https://arxiv.org/pdf/1202.5150}{Stefanov et al., \emph{Path ORAM}} (recursive baseline and nonrecursive stash theorem);
+\href{https://users-cs.au.dk/larsen/papers/oram.pdf}{Larsen and Nielsen, \emph{Yes, There Is an Oblivious RAM Lower Bound!}};
+\href{https://ntt-research.com/wp-content/uploads/2023/08/OptORAMa-Optimal-Oblivious-RAM.pdf}{Asharov et al., \emph{OptORAMa}} (computational upper bound);
+\href{https://eprint.iacr.org/2026/2419}{Krapivin and Shi, \emph{Optimal Statistical Oblivious RAM and Search Tree in the External-Memory Model}}.
+
+\sub{Project record.}
+\href{https://github.com/VictorLiwentao/stat-oram-lower-bound/issues/1}{Issue 1, qualifications to the original deductions};
+\href{https://github.com/VictorLiwentao/stat-oram-lower-bound/pull/2}{PR 2, dynamic search paths};
+\href{https://github.com/VictorLiwentao/stat-oram-lower-bound/pull/3}{PR 3, epochs, coded startup and page transfer};
+\href{https://github.com/VictorLiwentao/stat-oram-lower-bound/pull/4}{PR 4, candidate upper bound};
+\href{https://github.com/VictorLiwentao/stat-oram-lower-bound/pull/5}{PR 5, privacy audit and larger packing}.
+The linked notes contain the original proofs and their individual checks.
+\end{document}
