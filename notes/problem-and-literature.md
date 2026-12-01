@@ -80,19 +80,22 @@ real thing.
 
 ### The cost at `B = Θ(1)` **[agent]**
 
-Count word probes instead of block probes.
+Here the physical probe transfers one word and the emulated block has $B$ words.
+The table describes a direct simulation with fixed $\epsilon$ and polylogarithmic $B$.
+**Correction, 2026-11-29.** The earlier table charged client-local hash and workspace
+accesses as server probes. A sufficiently large fixed polylogarithmic private memory
+can retain that state in the model of Section 1. See [issue 1](https://github.com/VictorLiwentao/stat-oram-lower-bound/issues/1).
 
 | Component | In their model | In word probes |
 | --- | --- | --- |
 | Lookup: scan one bucket and one stash per level | 2 block probes per level | `Θ(B)` per level, with `B ≥ log^{1+6ε} N` |
-| Rebuild: `O(1)` oblivious sorts of `q^{ℓ+3}` words | `q⁴ log N / B` per level, which is `o(1)` | `q⁴ log N` per level |
-| Hash: `log^{1+6ε} N` words | one block in the client cache | that many probes per replica |
-| Client state: bucket, stash, collision set | free, since `M ≥ B` | must be scanned on the server |
+| Rebuild: `O(1)` oblivious sorts of `q^{ℓ+3}` words | `O(q⁴ log N / B)` per nontrivial level | `O(q⁴ log N)` per such level using the same sort estimate |
+| Hash: `log^{1+6ε} N` words | one block in the client cache | zero server probes per evaluation for a resident seed |
+| Client workspace and per-level stashes | $M$ measured in words | resident workspace needs no server probes. Fetching a new server bucket costs $\Theta(B)$ word probes |
 
 - Simulating their blocks with words costs about `log^{2+6ε} N / log log N`. This is worse
   than `log² N`.
-- Retuning `q` does not help. The rebuild sums to `Θ(q⁴ log² N / log q)`, which is at least
-  `log² N` for every `q`.
+- Summing the word-cost rebuild estimate gives `O(q⁴ log² N / log q)`. Varying `q ≥ 2` in this expression gives no subquadratic-in-log upper bound. Section 4.4 of the paper gives an upper bound for its implementation. A matching lower bound on word-probe rebuilds would need a separate argument.
 - `q` cannot be constant. Their analysis needs `r ≤ q` with `r log r = ω(log L)`
   (Section 6.2 of the paper) **[read]**.
 
@@ -106,8 +109,7 @@ Count word probes instead of block probes.
 3. **The `poly(q)` blow-up.** `q` clones per node and `q²` pointers per clone. A block
    absorbs `B^{4ε}`; nothing absorbs it when `B = Θ(1)`.
 
-The main note argues that cause 1 is not an accident of sorting. In the indivisible-record
-model, the hidden placement that a rebuild must produce costs that much (Lemma A).
+The movement inequality in the main note bounds the rate of hidden placement entropy growth for indivisible records. Attributing that work to a rebuild is a separate question (Section 6 of that note).
 
 ## 4. Work to compare with
 
