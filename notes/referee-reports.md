@@ -7,6 +7,14 @@ paths in this repository.
 
 The referees are AI agents. Their reports are evidence, not a human review.
 
+## Review of joint setup traces and the two-list allocator
+
+An independent AI referee read the [joint-trace audit](joint-trace-packing-audit.md) and the construction it analyzes. The referee found no fatal error in the setup coupling, the distinguishing examples or the cost bound for the literal router. They checked that copy and token identities can be matched independently, since each workload fills its own pointers and all private values can differ while the traces agree. The proposed affine shortcut exposes evaluations of the same affine function on a hot page. The referee also supplied the support-counting extension for independent short seeds.
+
+For the two-list allocator, the referee checked the prefix bound on the number of real allocations, dummy capacity, independence of list and copy placement, the terminal sentinel and the cost at the proposed width. Their own enumeration of 81 page sequences and 720 slot permutations gave identical address histograms for the five induced schedules. They spotted an ambiguity in the initial draft's cost for general widths. The revised note states the cost of preparing tables and lists separately and includes scalar initialization and online paths in the full-epoch bound. The note also specifies the number of fresh pages needed by the affine example and the ideal extraction schedule on an oversized stash.
+
+This review does not certify the imported stash theorem, a production implementation, adaptive-input privacy or novelty. The counts are finite evidence.
+
 ## Review of the growing-packing construction
 
 Two independent AI referees received the full [submitted proof](packed-label-routing.md) on November 29, 2026. Both reviewed the fixed-sequence, hidden-contents word-probe theorem. The following are summaries of their reports. No human review or formal verification has taken place.

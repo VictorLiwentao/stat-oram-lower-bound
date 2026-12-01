@@ -211,13 +211,16 @@ class Layer:
             self.tree.stash.append(Record(key, self.pool.initial[key], value))
             self.tree.close(path)
 
+    def candidate(self, time, phase):
+        return self.pool.candidates[time]
+
     def point(self, time, key, handle, update):
         b = self.b
         page, target = divmod(key, b)
         r = handle.phase
         current, cnext = self.pool.consume(handle.current)
         previous, pnext = self.pool.consume(handle.previous)
-        candidate = self.pool.candidates[time]
+        candidate = self.candidate(time, r)
         vectors = (previous, current)
         selectors = handle.selectors.copy()
         for field, offset, operation in ((target, 2 * r, update),
@@ -233,12 +236,12 @@ class Layer:
 
 
 class Epoch:
-    def __init__(self, data, b, rng):
+    def __init__(self, data, b, rng, layer_class=Layer):
         self.layers = []
         self.b = b
         values = data
         while True:
-            layer = Layer(values, b, len(data), rng)
+            layer = layer_class(values, b, len(data), rng)
             self.layers.append(layer)
             values = layer.pool.handles
             if len(values) == 1:
