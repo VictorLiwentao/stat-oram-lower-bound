@@ -7,6 +7,18 @@ paths in this repository.
 
 The referees are AI agents. Their reports are evidence, not a human review.
 
+## Epoch address prediction and adaptive certificates
+
+These summaries record independent AI reviews of the two December 11, 2026 proof drafts. They are mathematical checks with no formal verification, human review or determination of novelty.
+
+**Address prediction.** Two referees checked the [short-list theorem and general prediction tradeoff](epoch-address-prediction.md). Both found that the use of earlier-row recurrence restores the independence needed for the counterfactual key average. They checked the martingale step on common tapes, the sparse relation after averaging cold degrees, the description count and the single TV transfer of the union event. One calculated an independent-view hit probability at most eight times N to the power −0.07 per row, and a description length of order N to the power 0.16 against an exponent of order M log N. They also checked disjoint sampling, arbitrary coded replay with the actual fresh tapes, the scaling argument and the surprisal consequence. Neither found a remaining fatal issue.
+
+The revision spells out the public clock, designated output, and fixed predictor rule. It distinguishes local expected costs in the capped process from bounded events that transfer back to the original execution. The private-oracle comparison concerns constructing the observer's predictions. An independent oracle could be side information for the entropy decoder.
+
+**Adaptive certificates.** Two referees read the [extension](adaptive-address-certificates.md), including the unequal-position overlap estimate for witness chains, the mark filtration, the description budget, the offset average, and the disjoint age ranges. Both identified a gap in the first draft. A maintenance probe occurring after the answer could be counted in many trials while escaping the rank counters. The revision uses the whole visible request for the observable count but intersects the decoding set with the addresses through output. Both referees checked the repair. They also checked the pre-drawn mask on the full deterministic probe budget. They reported no remaining major mathematical gap in the dichotomy. [Issue 7](https://github.com/VictorLiwentao/stat-oram-lower-bound/issues/7)
+
+Additional revisions clarify that forcing defines an information-theoretic event, that a final batch in the example issues in full under every completion, and that the cost hypothesis in the companion sampling estimate permits a fixed multiplier. One referee also checked the shared-XOR example and suggested specifying the probe limit and two slots per region. The [committed finite checks](../checks/check_epoch_address_prediction.py) are separate from the reviewers' reasoning. These reviews do not establish a superlogarithmic bound on unrestricted probe count.
+
 ## Review of joint setup traces and the two-list allocator
 
 An independent AI referee read the [joint-trace audit](joint-trace-packing-audit.md) and the construction it analyzes. The referee found no fatal error in the setup coupling, the distinguishing examples or the cost bound for the literal router. They checked that copy and token identities can be matched independently, since each workload fills its own pointers and all private values can differ while the traces agree. The proposed affine shortcut exposes evaluations of the same affine function on a hot page. The referee also supplied the support-counting extension for independent short seeds.
